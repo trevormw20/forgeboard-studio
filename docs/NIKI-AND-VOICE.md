@@ -1,4 +1,14 @@
-# Notes 0.4: Talk to Claude, Niki notes, and shared lists
+# Notes 0.5: simpler notes, Niki notes, and shared lists
+
+## A simpler front door
+
+Both Android apps now start with a Keep-inspired two-column note grid. The browser/PWA opens Personal notes first too. Search covers all notebooks; use the notebook picker to narrow the view. The grid/list icon changes the layout. Tap **+** for a checklist, then type directly into the first checkbox. Titles are optional; notes save automatically.
+
+Inside a native note, use the small bottom microphone for **Talk to Claude**, the palette for color, and the label icon for labels. Pin/share are at the top; **⋮** holds sync details, sub-notes, text, trash and recovery options. Each row has a six-dot handle and an **×** delete action. Deleted items remain recoverable in **⋮ → Restore deleted checklist items**. Checked siblings display below open siblings in a dimmed section without rewriting the saved structure.
+
+The browser uses the same notes-first approach, compact editor and **Note options** for colors/labels/sub-notes. On a phone-sized browser, its central bottom **+ / New note** creates a checklist while Notes is selected; on other screens it still adds a planner task. Native new-voice and shared-list connections remain separate as described below. No notes, IDs, credentials or vault files are migrated or reset by this visual update.
+
+
 
 The Pages app and private planner vault still work as before. Update the existing Android app by installing **Forgeboard-Notes.apk over it**; do not uninstall (unsynced offline notes would be lost). **Niki-Notes.apk** installs separately with its own application ID and encrypted cache.
 

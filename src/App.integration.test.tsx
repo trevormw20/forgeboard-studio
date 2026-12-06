@@ -75,7 +75,7 @@ async function settle() {
 async function mount() {
   const view = render(<App />)
   await settle()
-  expect(screen.getByRole('heading', { name: 'Next up' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Personal notes' })).toBeTruthy()
   expect(fetchWorkspace).toHaveBeenCalledWith(connection)
   expect(screen.getByRole('button', { name: 'Sync now' }).hasAttribute('disabled')).toBe(false)
   return view
@@ -113,10 +113,10 @@ afterEach(async () => {
 })
 
 describe('notes and live notifications through the real application', () => {
-  it('keeps the first search character when typing from Today and finds notes in every project', async () => {
+  it('keeps the first search character when opening Notes and finds notes in every project', async () => {
     await mount()
     const field = screen.getByRole('searchbox', { name: 'Search all notes' }) as HTMLInputElement
-    expect(field.closest('aside')).not.toBeNull()
+    expect(field.closest('.pn-keep-search')).not.toBeNull()
     field.focus()
     search('S')
     expect(screen.getByRole('region', { name: 'Personal notes' })).toBeTruthy()
@@ -142,6 +142,7 @@ describe('notes and live notifications through the real application', () => {
     expect(screen.getByRole('region', { name: 'Note editor' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Note title'), { target: { value: 'Combat supplies revised' } })
     fireEvent.click(screen.getByRole('button', { name: 'Close note' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const capture = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     capture.focus()
     fireEvent.change(capture, { target: { value: 'One more tactics list' } })
@@ -160,6 +161,7 @@ describe('notes and live notifications through the real application', () => {
     fireEvent.click(mainNav().getByRole('button', { name: 'Personal notes' }))
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'snail' } })
     expect(screen.queryByRole('textbox', { name: 'Start a checklist note' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const capture = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     capture.focus()
     fireEvent.change(capture, { target: { value: 'M' } })
@@ -169,7 +171,7 @@ describe('notes and live notifications through the real application', () => {
     fireEvent.change(capture, { target: { value: 'Milk' } })
     expect(screen.getByRole('textbox', { name: 'Edit Milk' })).toBe(capture)
     expect(document.activeElement).toBe(capture)
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     await poll(1_000)
     const captured = memory.cache?.personalNotes?.find((note) => note.checklist?.some((item) => item.text === 'Milk'))
@@ -203,7 +205,7 @@ describe('notes and live notifications through the real application', () => {
     expect((screen.getByRole('checkbox', { name: 'Bread' }) as HTMLInputElement).checked).toBe(false)
     expect(screen.getAllByRole('listitem', { name: /^Checklist item:/ }).map((item) => item.getAttribute('aria-label'))).toEqual(['Checklist item: Bread', 'Checklist item: Milk'])
     expect(memory.cache?.personalNotes?.find((note) => note.id === captured?.id)?.checklist?.map(({ text, order }) => ({ text, order }))).toEqual([{ text: 'Milk', order: 0 }, { text: 'Bread', order: 1 }])
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     expect(memory.cache?.personalNotes?.find((note) => note.id === 'tactics-list')).toMatchObject({ title: 'Combat supplies', body: 'Shopping context kept from an older note.' })
   })
@@ -212,6 +214,7 @@ describe('notes and live notifications through the real application', () => {
     await mount()
     fireEvent.click(mainNav().getByRole('button', { name: 'Personal notes' }))
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'snail' } })
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const capture = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     capture.focus()
     fireEvent.change(capture, { target: { value: 'Review build' } })
@@ -265,7 +268,7 @@ describe('notes and live notifications through the real application', () => {
       expect(capture.value).toBe(fullDraft)
     }
     const countBeforeNew = memory.cache?.personalNotes?.length
-    fireEvent.click(screen.getByRole('button', { name: /^(New note|Add sub-note)$/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: /^(New note|Add sub-note)$/ })[0])
     await settle()
     expect(memory.cache?.personalNotes).toHaveLength(countBeforeNew!)
     expect(capture.value).toBe(fullDraft)
@@ -298,6 +301,7 @@ describe('notes and live notifications through the real application', () => {
     await mount()
     fireEvent.click(mainNav().getByRole('button', { name: 'Personal notes' }))
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'snail' } })
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const firstRow = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     fireEvent.change(firstRow, { target: { value: 'Keep A' } })
     fireEvent.keyDown(firstRow, { key: 'Enter' })
@@ -349,6 +353,7 @@ describe('notes and live notifications through the real application', () => {
     await mount()
     fireEvent.click(mainNav().getByRole('button', { name: 'Personal notes' }))
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'snail' } })
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const row = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     fireEvent.change(row, { target: { value: 'Original project review' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))

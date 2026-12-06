@@ -36,6 +36,7 @@ function Harness({ initialProjectId = 'snail', onAdd = () => {}, controlledSearc
 async function start() {
   cached = seed()
   render(<Harness />)
+  if (!screen.queryByRole('textbox', { name: 'Edit New item' })) fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
   await screen.findByRole('textbox', { name: 'Edit New item' })
 }
 
@@ -52,12 +53,26 @@ function createNote(title: string) {
 function savedNotes(): PersonalNote[] { return JSON.parse(screen.getByLabelText('Saved notes').textContent ?? '[]') }
 
 describe('Personal notes', () => {
+  it('opens on cards rather than an editor and creates a checklist only after the plus action', async () => {
+    cached=seed();render(<Harness initialProjectId="" />);await screen.findByRole('button',{name:'New note'});
+    expect(screen.queryByRole('region',{name:'Note editor'})).toBeNull();expect(savedNotes()).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button',{name:'New note'}));expect(screen.getByRole('textbox',{name:'Edit New item'})).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox',{name:'Edit New item'}),{target:{value:'Milk'}});fireEvent.click(screen.getByRole('button',{name:'Close note'}));
+    expect(screen.queryByRole('region',{name:'Note editor'})).toBeNull();expect(screen.getByRole('button',{name:'Open note: Milk'})).toBeTruthy();expect(savedNotes()).toHaveLength(1);
+  })
+  it('shows all notebooks on launch, filters without mixing identity, and toggles the card layout', async () => {
+    cached=seed();const at='2026-12-06T12:00:00Z';cached.personalNotes=[{id:'one',projectId:'snail',title:'Letter list',body:'',createdAt:at,updatedAt:at},{id:'two',projectId:'tactics',title:'Battle list',body:'',createdAt:at,updatedAt:at}];const before=JSON.stringify(cached.personalNotes);render(<Harness initialProjectId="" />);
+    await screen.findByRole('button',{name:'Open note: Letter list'});expect(screen.getByRole('button',{name:'Open note: Battle list'})).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Show note list'}));expect(screen.getByRole('button',{name:'Show note grid'})).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Project notebook'),{target:{value:'snail'}});expect(screen.queryByRole('button',{name:'Open note: Battle list'})).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox',{name:'Search all notes'}),{target:{value:'Battle'}});expect(screen.getByRole('button',{name:'Open note: Battle list'})).toBeTruthy();expect(JSON.stringify(savedNotes())).toBe(before);
+  })
   it('shows disabled undo and redo controls on a new unsaved checklist', async () => {
     await start()
     const editor = within(screen.getByRole('region', { name: 'Note editor' }))
     expect((editor.getByRole('button', { name: 'Undo note edit' }) as HTMLButtonElement).disabled).toBe(true)
     expect((editor.getByRole('button', { name: 'Redo note edit' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(editor.getByRole('button', { name: 'Add title' })).toBeTruthy()
+    expect((editor.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(editor.getByRole('button', { name: 'Pin current note' })).toBeTruthy()
     expect(savedNotes()).toHaveLength(0)
   })
@@ -112,8 +127,10 @@ describe('Personal notes', () => {
     expect(screen.getAllByRole('button', { name: 'Add item' })).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'tactics' } })
-    expect(undo.disabled).toBe(true)
-    expect(redo.disabled).toBe(true)
+    expect(screen.queryByRole('region', { name: 'Note editor' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
+    expect((screen.getByRole('button', { name: 'Undo note edit' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Redo note edit' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('adds and removes the checked-items section through the top Undo and Redo controls without replacing checklist inputs', async () => {
@@ -176,6 +193,7 @@ describe('Personal notes', () => {
   it('protects the first typed text if creating its baseline succeeds but the first text update fails', async () => {
     cached = seed()
     render(<Harness failCheckboxEdits />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
     const first = await screen.findByRole('textbox', { name: 'Edit New item' })
     fireEvent.change(first, { target: { value: 'Recover this first thought' } })
     expect(screen.getByRole('textbox', { name: 'Edit Recover this first thought' })).toBe(first)
@@ -212,7 +230,7 @@ describe('Personal notes', () => {
     expect(saved[0].checklist).toHaveLength(1)
     expect(saved[0].checklist?.[0]).toMatchObject({ text: 'Shopping list', order: 0 })
     expect(document.activeElement).toBe(capture)
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Edit Shopping list' })).toBe(capture)
     fireEvent.keyDown(capture, { key: 'Enter' })
@@ -234,6 +252,7 @@ describe('Personal notes', () => {
     expect(capture.value).toBe('Letter supplies')
     expect(savedNotes()).toHaveLength(1)
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'tactics' } })
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     const nextProject = screen.getByRole('textbox', { name: 'Edit New item' })
     expect(savedNotes()).toHaveLength(1)
     fireEvent.change(nextProject, { target: { value: 'Balance checks' } })
@@ -247,7 +266,8 @@ describe('Personal notes', () => {
   it('saves direct checkbox edits and completion, then restores them after reloading without requiring a title', async () => {
     cached = seed()
     const first = render(<Harness />)
-    await screen.findByRole('textbox', { name: 'Edit New item' })
+    if (!screen.queryByRole('textbox', { name: 'Edit New item' })) fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
+  await screen.findByRole('textbox', { name: 'Edit New item' })
     vi.useFakeTimers()
     const capture = screen.getByRole('textbox', { name: 'Edit New item' }) as HTMLInputElement
     fireEvent.change(capture, { target: { value: 'Fish' } })
@@ -267,7 +287,7 @@ describe('Personal notes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open note: Fish fillets' }))
     expect((screen.getByRole('checkbox', { name: 'Fish fillets' }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getAllByRole('listitem', { name: /^Checklist item:/ })).toHaveLength(1)
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     expect(savedNotes()[0].title).toBe('')
   })
@@ -275,12 +295,14 @@ describe('Personal notes', () => {
   it('does not save empty draft notes when opening, switching notebooks, or reopening Notes', async () => {
     cached = seed()
     const first = render(<Harness />)
-    await screen.findByRole('textbox', { name: 'Edit New item' })
+    if (!screen.queryByRole('textbox', { name: 'Edit New item' })) fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
+  await screen.findByRole('textbox', { name: 'Edit New item' })
     expect(savedNotes()).toHaveLength(0)
     fireEvent.change(screen.getByRole('textbox', { name: 'Edit New item' }), { target: { value: '   ' } })
     fireEvent.blur(screen.getByRole('textbox', { name: 'Edit New item' }))
     expect(savedNotes()).toHaveLength(0)
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'tactics' } })
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     expect(screen.getAllByRole('textbox', { name: 'Edit New item' })).toHaveLength(1)
     expect(savedNotes()).toHaveLength(0)
     fireEvent.change(screen.getByLabelText('Project notebook'), { target: { value: 'snail' } })
@@ -288,7 +310,8 @@ describe('Personal notes', () => {
     expect(savedNotes()).toHaveLength(0)
     first.unmount()
     render(<Harness />)
-    await screen.findByRole('textbox', { name: 'Edit New item' })
+    if (!screen.queryByRole('textbox', { name: 'Edit New item' })) fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
+  await screen.findByRole('textbox', { name: 'Edit New item' })
     expect(savedNotes()).toHaveLength(0)
     expect(cached?.personalNotes ?? []).toHaveLength(0)
   })
@@ -310,20 +333,21 @@ describe('Personal notes', () => {
     expect(savedNotes()).toHaveLength(0)
     const first = screen.getByRole('textbox', { name: 'Edit New item' })
     expect(document.activeElement).toBe(first)
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     expect(screen.queryByText('Add optional details')).toBeNull()
     fireEvent.change(first, { target: { value: 'Walmart' } })
     const parentId = savedNotes()[0].id
+    fireEvent.click(screen.getByText('Note options'))
     fireEvent.click(screen.getByRole('button', { name: 'Add sub-note' }))
     expect(savedNotes()).toHaveLength(1)
     const child = screen.getByRole('textbox', { name: 'Edit New item' })
     expect(document.activeElement).toBe(child)
-    expect(screen.queryByLabelText('Note title')).toBeNull()
+    expect((screen.getByLabelText('Note title') as HTMLInputElement).value).toBe('')
     expect(screen.queryByLabelText('Note text')).toBeNull()
     fireEvent.change(child, { target: { value: 'Fish' } })
     expect(savedNotes().find((note) => note.parentId === parentId)).toMatchObject({ title: '', body: '', checklist: [{ text: 'Fish' }] })
-    fireEvent.click(screen.getByRole('button', { name: 'Add title' }))
+    fireEvent.focus(screen.getByLabelText('Note title'))
     const title = screen.getByLabelText('Note title') as HTMLInputElement
     fireEvent.change(title, { target: { value: 'Optional groceries title' } })
     expect(savedNotes().find((note) => note.parentId === parentId)?.title).toBe('Optional groceries title')
@@ -366,7 +390,7 @@ describe('Personal notes', () => {
     ]
     render(<Harness controlledSearch />)
     const search = await screen.findByRole('searchbox', { name: 'Sidebar note search' })
-    expect(screen.queryByRole('searchbox', { name: 'Search all notes' })).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search all notes' })).toBeTruthy()
     fireEvent.change(search, { target: { value: 'Launch' } })
     expect(screen.getByRole('button', { name: 'Open note: Launch letters' })).toBeTruthy()
     const result = screen.getByRole('button', { name: 'Open note: Combat review' })
@@ -401,7 +425,8 @@ describe('Personal notes', () => {
     fireEvent.change(screen.getByLabelText('Note title'), { target: { value: 'A changed list' } })
     fireEvent.click(screen.getByRole('button', { name: 'Navigate to Tactics notebook' }))
     expect((screen.getByLabelText('Project notebook') as HTMLSelectElement).value).toBe('tactics')
-    expect(screen.getByRole('region', { name: 'Note editor' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Note editor' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }))
     expect(screen.getByRole('textbox', { name: 'Edit New item' })).toBeTruthy()
     const saved = JSON.parse(screen.getByLabelText('Saved notes').textContent ?? '[]')
     expect(saved[0]).toMatchObject({ title: 'A changed list', projectId: 'snail', checklist: [{ text: '' }] })
@@ -499,15 +524,17 @@ describe('Personal notes', () => {
     expect((screen.getByLabelText('Note text') as HTMLTextAreaElement).value).toBe('Remember the physical reader experience.')
     fireEvent.click(screen.getByRole('button', { name: 'Add project notes' }))
     expect(screen.getByRole('option', { name: 'New venture' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'New venture' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'New venture' })).toBeTruthy()
     await waitFor(() => expect(screen.getAllByText(/Connect GitHub to sync/).length).toBeGreaterThan(0))
   })
 
   it('creates nested sub-notes at multiple levels with breadcrumbs and durable edits', async () => {
     await start()
     createNote('Launch plan')
+    fireEvent.click(screen.getByText('Note options'))
     fireEvent.click(screen.getByRole('button', { name: 'Add sub-note' }))
     setNoteTitle('Audience')
+    fireEvent.click(screen.getByText('Note options'))
     fireEvent.click(screen.getByRole('button', { name: 'Add sub-note' }))
     setNoteTitle('Reader feedback')
     fireEvent.change(screen.getByRole('textbox', { name: 'Edit New item' }), { target: { value: 'Ask for clarity, not approval.' } })
@@ -536,7 +563,8 @@ describe('Personal notes', () => {
     cached.personalNotes = [{ id: 'legacy-newsletter', projectId: 'snail', title: 'Newsletter', body: '<script>not executable</script>', createdAt: at, updatedAt: at }]
     render(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: 'Open note: Newsletter' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Labels' }))
+    fireEvent.click(screen.getByText('Note options'))
+    fireEvent.click(screen.getByRole('button', { name: 'Create a label' }))
     fireEvent.change(screen.getByLabelText('Label name'), { target: { value: 'Launch' } })
     fireEvent.change(screen.getByLabelText('Label color'), { target: { value: '#de88ac' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add label' }))
@@ -560,6 +588,7 @@ describe('Personal notes', () => {
   it('soft-deletes a nested group and restores the whole group with undo', async () => {
     await start()
     createNote('References')
+    fireEvent.click(screen.getByText('Note options'))
     fireEvent.click(screen.getByRole('button', { name: 'Add sub-note' }))
     setNoteTitle('Paper stock')
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Note location' })).getByRole('button', { name: 'References' }))
@@ -586,6 +615,7 @@ describe('Personal notes', () => {
     const first = render(<Harness />)
     await screen.findByRole('button', { name: 'New note' })
     createNote('Keep for later')
+    fireEvent.click(screen.getByText('Note options'))
     fireEvent.click(screen.getByRole('button', { name: 'Add sub-note' }))
     setNoteTitle('Nested reference')
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Note location' })).getByRole('button', { name: 'Keep for later' }))

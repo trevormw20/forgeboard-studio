@@ -201,7 +201,7 @@ function ShortcutsModal({ onClose }: { onClose: () => void }) { return <Modal ti
 function App() {
   const forge = useForgeboard()
   const display = useAppScale()
-  const [view, setViewState] = useState<View>({ type: 'overview' })
+  const [view, setViewState] = useState<View>({ type: 'notes' })
   const [notesCaptureBlocked, setNotesCaptureBlocked] = useState(false)
   const setView = useCallback((next: View) => { if (!notesCaptureBlocked) setViewState(next) }, [notesCaptureBlocked])
   const [modal, setModal] = useState<ModalName>(null)
@@ -273,23 +273,23 @@ function App() {
   }
   const searchAllNotes = (query: string) => {
     setNotesQuery(query)
-    if (view.type !== 'notes') setView({ type: 'notes' })
+    if (view.type !== 'notes') { setView({ type: 'notes' }); requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.pn-keep-search input')?.focus()) }
   }
   const syncLabel = forge.localSave.error ? 'Save failed' : forge.localSave.pending || forge.localSave.saving ? 'Saving…' : forge.syncMeta.syncing ? 'Syncing…' : forge.syncMeta.pendingWrites ? `${forge.syncMeta.pendingWrites} queued` : forge.syncMeta.lastSyncedAt ? 'Synced' : 'Not synced'
 
-  return <div className="app-shell">
+  return <div className={`app-shell ${view.type === 'notes' ? 'notes-home' : ''}`}>
     <aside className={`sidebar ${mobileNav ? 'mobile-open' : ''}`}>
       <div className="brand"><span className="brand-mark">F</span><div><strong>Forgeboard</strong><small>A clearer place for your work</small></div><button type="button" className="mobile-close icon-button" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={20} /></button></div>
       <nav className="main-nav" aria-label="Main navigation">
-        <button type="button" aria-current={view.type === 'overview' ? 'page' : undefined} className={view.type === 'overview' ? 'active' : ''} onClick={() => navigate({ type: 'overview' })}><LayoutDashboard size={18} />Today<span>{forge.workspace.tasks.filter((task) => !task.completedAt && !task.deletedAt).length}</span></button>
         <button type="button" aria-current={view.type === 'notes' ? 'page' : undefined} className={view.type === 'notes' ? 'active' : ''} onClick={() => navigate({ type: 'notes' })}><NotebookPen size={18} />Personal notes</button>
+        <button type="button" aria-current={view.type === 'overview' ? 'page' : undefined} className={view.type === 'overview' ? 'active' : ''} onClick={() => navigate({ type: 'overview' })}><LayoutDashboard size={18} />Today<span>{forge.workspace.tasks.filter((task) => !task.completedAt && !task.deletedAt).length}</span></button>
         <button type="button" aria-current={view.type === 'notifications' ? 'page' : undefined} className={`notification-nav ${view.type === 'notifications' ? 'active' : ''} ${unreadIds.size ? 'has-unread' : ''}`} onClick={() => navigate({ type: 'notifications' })}><Bell size={18} />Notifications<span aria-label={`${unreadIds.size} unread updates`}>{unreadIds.size || ''}</span></button>
         <button type="button" aria-current={view.type === 'reports' ? 'page' : undefined} className={view.type === 'reports' ? 'active' : ''} onClick={() => navigate({ type: 'reports' })}><FileText size={18} />Weekly reports</button>
       </nav>
-      <form className="sidebar-note-search" role="search" aria-label="Search all project notes" onSubmit={(event) => { event.preventDefault(); navigate({ type: 'notes', projectId: activeProjectId }) }}>
+      {view.type !== 'notes' && <form className="sidebar-note-search" role="search" aria-label="Search all project notes" onSubmit={(event) => { event.preventDefault(); navigate({ type: 'notes', projectId: activeProjectId }) }}>
         <label htmlFor="all-notes-search">Search every notebook</label>
         <div><Search size={15} /><input id="all-notes-search" type="search" aria-label="Search all notes" placeholder="Search all notes…" value={notesQuery} onChange={(event) => searchAllNotes(event.target.value)} /><button type="submit" aria-label="Show note search results"><ChevronRight size={16} /></button></div>
-      </form>
+      </form>}
       <div className="nav-section-title"><span>Project boards</span><button type="button" onClick={() => setModal('project')} aria-label="Add project"><Plus size={16} /></button></div>
       <nav className="project-nav" aria-label="Projects">{forge.workspace.projects.filter((project) => !project.deletedAt).map((project) => <button type="button" key={project.id} aria-current={view.type === 'project' && view.projectId === project.id ? 'page' : undefined} className={view.type === 'project' && view.projectId === project.id ? 'active' : ''} onClick={() => navigate({ type: 'project', projectId: project.id })}><span className="nav-project-icon" style={{ background: `${project.color}22`, color: project.color }}>{project.icon}</span><span>{project.name}</span><small>{forge.workspace.tasks.filter((task) => task.projectId === project.id && !task.completedAt && !task.deletedAt).length}</small></button>)}</nav>
       <div className="sidebar-bottom"><button type="button" onClick={() => { setMobileNav(false); setModal('settings') }}><Settings size={17} />Settings<span className="sidebar-scale" aria-hidden="true">{display.scale}%</span></button></div>
@@ -319,7 +319,7 @@ function App() {
     <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
       <button type="button" className={view.type === 'overview' ? 'active' : ''} onClick={() => navigate({ type: 'overview' })}><LayoutDashboard size={20} /><span>Today</span></button>
       <button type="button" className={view.type === 'notes' ? 'active' : ''} onClick={() => navigate({ type: 'notes' })}><NotebookPen size={20} /><span>Notes</span></button>
-      <button type="button" onClick={() => { setTaskBoard(undefined); setModal('task') }}><span className="mobile-add"><Plus size={24} /></span><span>Add task</span></button>
+      <button type="button" aria-label={view.type === 'notes' ? 'New checklist' : 'Add task'} onClick={() => { if(view.type === 'notes') window.dispatchEvent(new Event('forgeboard:new-note')); else {setTaskBoard(undefined);setModal('task')} }}><span className="mobile-add"><Plus size={24} /></span><span>{view.type === 'notes' ? 'New note' : 'Add task'}</span></button>
       <button type="button" className={view.type === 'reports' ? 'active' : ''} onClick={() => navigate({ type: 'reports' })}><FileText size={20} /><span>Reports</span></button>
     </nav>
     <ActivityToastStack items={toasts} projects={forge.workspace.projects} onOpen={openUpdate} onDismiss={dismissToast} />

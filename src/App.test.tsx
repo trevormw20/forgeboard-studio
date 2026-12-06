@@ -13,8 +13,14 @@ beforeEach(() => { vi.stubGlobal('scrollTo', vi.fn()) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('organized workspace navigation', () => {
+  it('opens Notes first and makes the mobile plus create a checklist rather than a planner task', async () => {
+    render(<App/>);await screen.findByRole('button',{name:'New note'});expect(screen.getByRole('region',{name:'Personal notes'})).toBeTruthy();expect(screen.queryByRole('heading',{name:'Next up'})).toBeNull();expect(screen.queryByRole('region',{name:'Note editor'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'New checklist'}));expect(screen.getByRole('textbox',{name:'Edit New item'})).toBeTruthy();expect(screen.queryByRole('dialog',{name:'Add task'})).toBeNull();
+  })
   it('keeps connection and shortcuts inside Settings, with live app scaling and compact header actions', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     expect(screen.queryByRole('button', { name: 'Data connection' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Shortcuts/ })).toBeNull()
@@ -38,6 +44,8 @@ describe('organized workspace navigation', () => {
 
   it('keeps connection onboarding opening the vault directly', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     fireEvent(window, new Event('forgeboard:settings'))
     expect(screen.getByRole('dialog', { name: 'Private GitHub data vault' })).toBeTruthy()
@@ -45,6 +53,8 @@ describe('organized workspace navigation', () => {
 
   it('shows one top panel at a time and keeps the deadline visible', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     const tabs = screen.getByRole('tablist', { name: 'Workspace sections' })
     expect(within(tabs).getAllByRole('tab')).toHaveLength(5)
@@ -61,6 +71,8 @@ describe('organized workspace navigation', () => {
 
   it('filters the full priority list without hiding project identities', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     fireEvent.click(screen.getByRole('tab', { name: /All tasks/ }))
     const list = screen.getByRole('heading', { name: 'Priority list' }).closest('section')!
@@ -93,6 +105,8 @@ describe('organized workspace navigation', () => {
 
   it('does not take over browser shortcuts or typing in note fields', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     fireEvent.keyDown(document.body, { key: 'p', ctrlKey: true })
     expect(screen.queryByRole('region', { name: 'Personal notes' })).toBeNull()
@@ -105,6 +119,8 @@ describe('organized workspace navigation', () => {
 
   it('uses the currently selected notebook project when adding a task', async () => {
     render(<App />)
+    await screen.findByRole('button', { name: 'New note' })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: /^Today/ }))
     await screen.findByRole('heading', { name: 'Next up' })
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Personal notes' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Project notebook' }), { target: { value: 'quadro' } })

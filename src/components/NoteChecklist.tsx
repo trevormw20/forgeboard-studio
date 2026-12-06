@@ -308,7 +308,7 @@ export function NoteChecklist({ forge, note, autoFocus = false, focusItemId }: {
       </li>
       })
     })}</ul>}
-    <button type="button" className="nc-add-main" data-note-checklist-add-start="" onClick={() => add({ text: '' })}><Plus size={17} /><span>Add item</span></button>
+    <button type="button" className="nc-add-main" aria-label="Add item" data-note-checklist-add-start="" onClick={() => add({ text: '' })}><Plus size={17} /><span>Add item</span></button>
     <span className="sr-only" role="status">{dragging?.label ?? notice}</span>
     {lastDeleted && <div className="nc-undo"><span>“{lastDeleted.text}” deleted with its sub-items.</span><button type="button" onClick={() => restore(lastDeleted.id)}><Undo2 size={14} />Undo</button><button type="button" className="nc-icon" aria-label="Dismiss checklist delete notice" onClick={() => setLastDeleted(undefined)}><X size={14} /></button></div>}
     {error && <p className="nc-error" role="alert">{error}</p>}
