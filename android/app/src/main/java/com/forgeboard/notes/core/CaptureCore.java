@@ -9,6 +9,13 @@ import java.util.*;
 /** Bounded, review-first capture operations. No network and no model instructions executed. */
 public final class CaptureCore {
     private CaptureCore() { }
+    /** Presentation only: completed siblings follow open siblings; their children stay attached. */
+    public static List<NotesCore.Row> displayChecklist(JSONObject note){
+        Map<String,List<NotesCore.Row>> groups=new HashMap<>();String[] parents=new String[5001];
+        for(NotesCore.Row row:NotesCore.orderedChecklist(note)){String parent=row.depth==0?"":parents[row.depth-1];groups.computeIfAbsent(parent,key->new ArrayList<>()).add(row);parents[row.depth]=row.item.optString("id");}
+        for(List<NotesCore.Row> siblings:groups.values())siblings.sort(Comparator.comparing(row->row.item.opt("completedAt") instanceof String));
+        List<NotesCore.Row> out=new ArrayList<>();Deque<NotesCore.Row> stack=new ArrayDeque<>();List<NotesCore.Row> roots=groups.getOrDefault("",Collections.emptyList());for(int i=roots.size()-1;i>=0;i--)stack.push(roots.get(i));while(!stack.isEmpty()){NotesCore.Row row=stack.pop();out.add(row);List<NotesCore.Row> children=groups.getOrDefault(row.item.optString("id"),Collections.emptyList());for(int i=children.size()-1;i>=0;i--)stack.push(children.get(i));}return out;
+    }
     public static Map<String,List<NotesCore.Row>> branchEnds(List<NotesCore.Row> rows) {
         Map<String,List<NotesCore.Row>> ends=new LinkedHashMap<>();
         Deque<NotesCore.Row> parents=new ArrayDeque<>();

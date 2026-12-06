@@ -6,6 +6,9 @@ import static org.junit.Assert.*;
 import java.util.*;
 
 public class CaptureCoreTest {
+    @Test public void completedDisplayKeepsHierarchyAndNeverChangesCanonicalRows()throws Exception{
+        JSONObject ws=NotesCore.emptyWorkspace();String note=NotesCore.addNote(ws,null,null,"Test","",null,"2026-12-06T12:00:00Z");String a=NotesCore.addChecklistItem(ws,note,"Checked parent",null,null,"2026-12-06T12:00:00Z"),b=NotesCore.addChecklistItem(ws,note,"Open parent",null,null,"2026-12-06T12:00:00Z"),c=NotesCore.addChecklistItem(ws,note,"Child",a,null,"2026-12-06T12:00:00Z");NotesCore.setChecklistChecked(ws,note,a,true,"2026-12-06T12:00:00Z");String before=ws.toString();java.util.List<NotesCore.Row> rows=CaptureCore.displayChecklist(NotesCore.findNote(ws,note));assertEquals(b,rows.get(0).item.getString("id"));assertEquals(a,rows.get(1).item.getString("id"));assertEquals(c,rows.get(2).item.getString("id"));assertEquals(1,rows.get(2).depth);assertEquals(before,ws.toString());
+    }
     private static final String NOW="2026-10-27T12:00:00Z", JOB="18a358b8-19e2-4f51-9ada-46fad0e23645";
     @Test public void groupPlusesAppearOnlyAtEachParentsLastDescendant()throws Exception{
         JSONObject a=new JSONObject().put("id","a"),b=new JSONObject().put("id","b"),c=new JSONObject().put("id","c"),d=new JSONObject().put("id","d");

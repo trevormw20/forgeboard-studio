@@ -26,6 +26,15 @@ public final class Ui {
     public static final int ACCENT = Color.rgb(183, 174, 255);
     public static final String[] COLORS = {"#273247", "#263D46", "#34334F", "#453449", "#423B2D", "#254039", "#443034", "#293A58"};
     private Ui() {}
+    public static Button icon(Context c,String glyph,String label,Runnable action){
+        Button b=button(c,glyph,action);b.setContentDescription(label);b.setTextSize(22);b.setMinWidth(dp(c,48));b.setMinimumWidth(dp(c,48));b.setPadding(0,0,0,0);b.setBackgroundColor(Color.TRANSPARENT);b.setLayoutParams(new LinearLayout.LayoutParams(dp(c,48),dp(c,48)));
+        int icon="⌖".equals(glyph)?R.drawable.ic_note_pin:"♧".equals(glyph)?android.R.drawable.ic_menu_share:"♩".equals(glyph)?android.R.drawable.ic_btn_speak_now:"◉".equals(glyph)?R.drawable.ic_note_palette:"▦".equals(glyph)?R.drawable.ic_note_grid:0;
+        if(icon!=0){android.graphics.drawable.Drawable d=c.getDrawable(icon);if(d!=null){d.setTint(Color.rgb(189,193,198));d.setBounds(0,0,dp(c,24),dp(c,24));b.setText("");b.setCompoundDrawables(null,d,null,null);b.setPadding(0,dp(c,12),0,0);}}
+        return b;
+    }
+    public static void plain(EditText input){input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(0,dp(input.getContext(),8),0,dp(input.getContext(),8));}
+    public static void notesTheme(Activity activity,LinearLayout root){root.setBackgroundColor(Color.rgb(32,33,36));activity.getWindow().setStatusBarColor(Color.rgb(32,33,36));activity.getWindow().setNavigationBarColor(Color.rgb(32,33,36));}
+    public static android.graphics.drawable.GradientDrawable noteShape(int color,Context c){android.graphics.drawable.GradientDrawable d=shape(color,dp(c,14));d.setStroke(dp(c,1),Color.rgb(82,85,90));return d;}
     public static int dp(Context c, float n) { return Math.round(n * c.getResources().getDisplayMetrics().density); }
     public static LinearLayout column(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
     public static LinearLayout row(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(android.view.Gravity.CENTER_VERTICAL); return l; }

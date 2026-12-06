@@ -182,21 +182,26 @@ public final class NativeNotesInstrumentedTest {
                 View decor = activity.getWindow().getDecorView();
                 assertNotNull(decor.findViewWithTag("noteCard:" + NOTE));
                 assertNull(decor.findViewWithTag("noteCard:test-note-other"));
-                Spinner projects = tagged(decor, "projectSelector", Spinner.class);
-                projects.setSelection(2); // General, Demo game, Another project.
+                activity.onNewIntent(new Intent(context,MainActivity.class).putExtra("projectId",OTHER_PROJECT));
             });
             idle();
             scenario.onActivity(activity -> {
                 View decor = activity.getWindow().getDecorView();
                 assertNull(decor.findViewWithTag("noteCard:" + NOTE));
                 assertNotNull(decor.findViewWithTag("noteCard:test-note-other"));
-                tagged(decor, "projectSelector", Spinner.class).setSelection(1);
+                activity.onNewIntent(new Intent(context,MainActivity.class).putExtra("projectId",PROJECT));
             });
             idle();
             screenshot("native-notes-notebook.png");
         }
     }
 
+    @Test public void keepHomeOpensAllNotesAndSearchesAcrossNotebooks()throws Exception{
+        String before=repository.snapshot().toString();try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(new Intent(context,MainActivity.class))){scenario.onActivity(activity->{View root=activity.getWindow().getDecorView();assertNotNull(root.findViewWithTag("noteCard:"+NOTE));assertNotNull(root.findViewWithTag("noteCard:test-note-other"));assertTrue(root.findViewWithTag("notebookPicker").isShown());tagged(root,"notesSearch",EditText.class).setText("Another project’s idea");});idle();scenario.onActivity(activity->{View root=activity.getWindow().getDecorView();assertNull(root.findViewWithTag("noteCard:"+NOTE));assertNotNull(root.findViewWithTag("noteCard:test-note-other"));});}assertEquals(before,repository.snapshot().toString());
+    }
+    @Test public void keepNewEditorStartsWithOneCheckboxAndNoInstructionPanels()throws Exception{
+        int before=repository.snapshot().getJSONArray("personalNotes").length();try(ActivityScenario<NoteEditorActivity> scenario=ActivityScenario.launch(new Intent(context,NoteEditorActivity.class).putExtra("projectId",PROJECT))){scenario.onActivity(activity->{View root=activity.getWindow().getDecorView();assertEquals(before+1,repository.snapshot().optJSONArray("personalNotes").length());JSONObject newest=repository.snapshot().getJSONArray("personalNotes").optJSONObject(before);assertEquals(1,NotesCore.orderedChecklist(newest).size());String id=NotesCore.orderedChecklist(newest).get(0).item.optString("id");assertNotNull(root.findViewWithTag("checklistText:"+id));assertTrue(root.findViewWithTag("noteTalkClaude").isShown());assertEquals("Title",tagged(root,"noteTitle",EditText.class).getHint().toString());});}
+    }
     @Test public void nativeEditorAddsAnIndividuallyCheckableItem() throws Exception {
         try (ActivityScenario<NoteEditorActivity> scenario = ActivityScenario.launch(new Intent(context, NoteEditorActivity.class).putExtra("noteId", NOTE))) {
             scenario.onActivity(activity -> {
