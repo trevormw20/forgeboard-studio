@@ -1,0 +1,8 @@
+{
+  "version": "0.5.0",
+  "sourceCommit": "f796f4c5f27b9fbf36a782500de77b76510b6d70",
+  "files": [
+    { "name": "Forgeboard-Notes.apk", "bytes": 114616, "sha256": "353bc21146e547dca8db702d1ff082cac9f5463b63382a208c4a98ef46987f17" },
+    { "name": "Niki-Notes.apk", "bytes": 114600, "sha256": "3be0a615d79d061688085e7a46d98e81942e3d0bdaf854d133d1746402a19563" }
+  ]
+}
